@@ -10,7 +10,7 @@
 | WebKit 26.5 iPhone-profile emulation | Played all three orders using tap in portrait and landscape, with the expected results and replay. Exercised pointer drag and recovery separately on the same browser engine. |
 | Firefox 153 desktop | Completed all three orders and replayed using desktop mouse input. |
 
-The browser suite also checks swap, displacement, return, undo, reset, two-level hint reopening, duplicate dispatch, held Enter, canceled drops and release after reset or resize. During successful journeys it checks for console errors, failed asset responses and new network requests after the game opens. Uncompressed first-party HTML, CSS and JavaScript total about 40 KB. Artwork is rendered in CSS and loads without separate image assets.
+The browser suite also checks swap, displacement, return, undo, reset, two-level hint reopening, duplicate dispatch, held Enter, canceled drops and release after reset or resize. During successful journeys it checks for console errors, failed asset responses and new network requests after the game opens. The opening screen renders from the initial HTML while one JavaScript bundle loads. The HTML, CSS and bundle total about 74 KB before compression. Artwork is rendered in CSS and loads without separate image assets.
 
 ## Release checks requiring additional evidence
 
@@ -25,4 +25,4 @@ Emulated iPhone and Android profiles check browser-engine behavior and layouts. 
 
 The direct-file regression opens the extracted layout in a folder name containing spaces and parentheses. It uses only `index.html`, `styles.css` and the prebuilt offline bundle, then completes practice, all three orders and replay.
 
-The mobile UI checks measure all visible gameplay buttons against a 44 × 44 CSS-pixel minimum and check for horizontal overflow after loading each order. The guide, practice, six-slot board and results were also inspected at 320 × 568.
+The mobile UI checks measure visible buttons against a 44 × 44 CSS-pixel minimum and check for horizontal overflow after loading each order. The opening screen checks also cover vertical overflow down to a 320 × 450 viewport, toggling the preview, and closing the rules with touch or Escape.

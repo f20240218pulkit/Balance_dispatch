@@ -151,7 +151,9 @@ export function boot() {
     if (action === 'open-guide' && screen === 'game') {
       savedGame = state;
       show('intro', 'guide');
-    } else if (action === 'start-practice') startPractice();
+    } else if (action === 'toggle-demo') view.toggleDemo();
+    else if (action === 'show-rules') view.openRules();
+    else if (action === 'start-practice') startPractice();
     else if (action === 'restart-practice') startPractice(true);
     else if (action === 'guide-overview') {
       paused = true;
@@ -176,6 +178,7 @@ export function boot() {
   });
 
   root.addEventListener('keydown', event => {
+    if (event.target.closest('dialog')) return;
     if (event.repeat && (event.key === 'Enter' || event.key === ' ') && event.target.closest('button')) {
       event.preventDefault();
       return;

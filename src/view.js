@@ -41,6 +41,11 @@ export function createView(root) {
   const lessonProgress = find('#lesson-progress');
   const advanceLabel = find('#advance-label');
   const guide = find('#guide');
+  const rules = find('#rules');
+  const demo = find('#intro-demo');
+  const demoStatus = find('#demo-status');
+  const demoRightPull = find('#demo-right-pull');
+  const demoControlLabel = find('#demo-control-label');
   const complete = find('#guide-complete');
   const lessonPanel = find('#lesson');
   const practiceActions = find('#practice-actions');
@@ -61,6 +66,14 @@ export function createView(root) {
   const productButtons = new Map();
   const slotButtons = new Map();
   let renderedOrder = null;
+
+  function toggleDemo() {
+    const balanced = demo.dataset.balanced !== 'true';
+    demo.dataset.balanced = String(balanced);
+    demoRightPull.textContent = balanced ? '4' : '8';
+    demoControlLabel.textContent = balanced ? 'Reset preview' : 'Move Cold brew to the 1× slot';
+    demoStatus.textContent = balanced ? 'Balanced · 4 on each side' : 'Right side heavy';
+  }
 
   function build(order) {
     renderedOrder = order.id;
@@ -94,12 +107,13 @@ export function createView(root) {
     const { screen, lesson, step, steps, feedback, canResume, paused } = tutorial;
     const inGame = screen === 'game';
     const practising = screen === 'practice';
+    root.body.dataset.screen = screen;
     guide.hidden = screen !== 'intro';
     complete.hidden = screen !== 'complete';
     action('open-guide').hidden = !inGame;
     root.querySelectorAll('[data-action="resume"]').forEach(button => { button.hidden = !canResume; });
     find('#finish-practice-label').textContent = canResume ? 'Resume game' : 'Start game';
-    find('#start-practice-label').textContent = paused ? 'Continue interactive tutorial' : 'Start interactive tutorial';
+    find('#start-practice-label').textContent = paused ? 'Continue tutorial' : 'Start tutorial';
     lessonPanel.hidden = !practising;
     practiceActions.hidden = !practising;
     if (!inGame && !practising) {
@@ -233,5 +247,7 @@ export function createView(root) {
     element?.focus({ preventScroll: ['product', 'slot', 'lesson'].includes(target) });
   }
 
-  return { render, announce, focus };
+  ['toggle-demo', 'show-rules', 'start-practice'].forEach(name => { action(name).disabled = false; });
+
+  return { render, announce, focus, toggleDemo, openRules: () => rules.showModal() };
 }

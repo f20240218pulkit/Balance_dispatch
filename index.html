@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050606">
+  <meta name="theme-color" content="#080d1a">
   <meta name="description" content="Load the tray, balance both sides and send the order in this three-round browser game.">
   <title>Balance Dispatch</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./offline/balance-dispatch.js" defer></script>
 </head>
-<body>
+<body data-screen="intro">
   <header class="masthead">
     <div class="masthead-inner">
       <div class="wordmark"><i class="brand-mark" aria-hidden="true"></i><span>Balance <b>Dispatch</b></span></div>
@@ -23,30 +24,57 @@
     </div>
   </header>
   <main class="game">
-    <p id="startup" role="status">Loading the dispatch station…</p>
+    <p id="startup" role="status" hidden></p>
     <noscript><p>Enable JavaScript to play Balance Dispatch.</p></noscript>
-    <section class="guide" id="guide" aria-labelledby="guide-title" hidden>
-      <header class="guide-intro">
-        <h1 id="guide-title" tabindex="-1">How to play</h1>
-        <p>Load every product onto the tray. Balance both sides, then dispatch the order.</p>
-        <div class="guide-demo" aria-hidden="true">
-          <div class="demo-stage">
-            <div class="demo-side"><span class="demo-weight">2</span><span>2× slot</span></div>
-            <div class="demo-side"><span class="demo-weight is-heavy">4</span><span>1× slot</span></div>
-          </div>
-          <div class="demo-beam"></div>
-          <div class="demo-pivot"></div>
-        </div>
-        <button type="button" class="primary" data-action="start-practice"><span id="start-practice-label">Start interactive tutorial</span> <span aria-hidden="true">→</span></button>
-        <button type="button" class="text-button" data-action="resume" hidden>Resume game</button>
+    <section class="guide" id="guide" aria-labelledby="guide-title">
+      <header class="intro-copy">
+        <h1 id="guide-title" tabindex="-1">Load. Balance.<br><em>Dispatch.</em></h1>
+        <p>Load the tray, even out the pull and send all three orders.</p>
       </header>
-      <div class="guide-rules">
-        <section><h2>Place a product</h2><p>The rack shows every product and its weight. Tap a product, then tap a highlighted tray slot. You can also drag it straight to the tray. With a keyboard, use Tab to move between controls and Enter or Space to activate them.</p></section>
-        <section><h2>Read the tray</h2><p>The side with more pull dips. Use the balance message and the left and right totals to see which side needs more pull. The tray levels when both totals match.</p></section>
-        <section><h2>Use near and far slots</h2><p>Pull equals weight multiplied by the slot’s distance from the middle. For example, a weight-2 product in a 2× slot pulls with 4 units, the same as a weight-4 product in a 1× slot. Later orders introduce slots at different distances.</p></section>
-        <section><h2>Adjust, then dispatch</h2><p>Tap a loaded product to select it and move it to another slot. Two loaded products swap if you move one onto the other. A rack product placed on an occupied slot sends the old product back to the rack. You can also use Return to rack, Undo or Reset.</p><p>Dispatch lights up when every product is on the tray and the sides balance. Use Hint for a clue and Show solution if you’re stuck. There’s no timer.</p></section>
+      <div class="intro-demo" id="intro-demo" data-balanced="false">
+        <div class="demo-readout">
+          <div class="demo-total"><span>Left pull</span><strong>4</strong></div>
+          <p id="demo-status" role="status">Right side heavy</p>
+          <div class="demo-total"><span>Right pull</span><strong id="demo-right-pull">8</strong></div>
+        </div>
+        <div class="demo-stage" aria-hidden="true">
+          <div class="demo-floor"></div>
+          <div class="demo-pedestal"><i></i></div>
+          <div class="demo-tray">
+            <div class="demo-rail"></div>
+            <span class="demo-slot demo-slot-left">2×</span>
+            <span class="demo-slot demo-slot-near">1×</span>
+            <span class="demo-slot demo-slot-far">2×</span>
+            <div class="demo-pack demo-jam"><span class="demo-pack-name">BERRY<br>JAM</span><b>2</b></div>
+            <div class="demo-pack demo-coffee"><span class="demo-pack-name">COLD<br>BREW</span><b>4</b></div>
+          </div>
+        </div>
+        <button type="button" class="demo-control" data-action="toggle-demo" disabled><i aria-hidden="true"></i><span id="demo-control-label">Move Cold brew to the 1× slot</span></button>
+      </div>
+      <div class="intro-actions">
+        <button type="button" class="primary" data-action="start-practice" disabled><span id="start-practice-label">Start tutorial</span><i class="play-mark" aria-hidden="true"></i></button>
+        <div class="intro-links">
+          <button type="button" class="text-button" data-action="show-rules" aria-haspopup="dialog" disabled>Quick rules</button>
+          <button type="button" class="text-button" data-action="resume" hidden>Resume game</button>
+        </div>
       </div>
     </section>
+    <dialog id="rules" aria-labelledby="rules-title">
+      <header class="rules-header">
+        <h2 id="rules-title">How to play</h2>
+        <form method="dialog"><button type="submit" class="text-button" autofocus>Close</button></form>
+      </header>
+      <dl>
+        <dt>Place a product</dt>
+        <dd>Tap a product, then a highlighted tray slot. You can also drag it there. On a keyboard, use Tab to move between controls and Enter or Space to select.</dd>
+        <dt>Watch the pull</dt>
+        <dd>Multiply a product’s weight by the slot’s multiplier. A weight-2 product in a 2× slot pulls with 4 units. The side with more total pull dips.</dd>
+        <dt>Adjust the load</dt>
+        <dd>Move a loaded product onto another to swap them. A rack product placed on an occupied slot sends the previous product back to the rack. Use Return to rack, Undo or Reset to adjust.</dd>
+        <dt>Dispatch the order</dt>
+        <dd>Load every product and match the two pull totals to unlock Dispatch. Use Hint or Show solution if you get stuck. There’s no timer.</dd>
+      </dl>
+    </dialog>
     <section class="guide guide-intro" id="guide-complete" aria-labelledby="guide-complete-title" hidden>
       <div class="result-check" aria-hidden="true">✓</div>
       <h1 id="guide-complete-title" tabindex="-1">Practice order dispatched</h1>
@@ -136,21 +164,13 @@
       console.error('Balance Dispatch startup failed', error);
     }
 
-    if (location.protocol === 'file:') {
-      const offline = document.createElement('script');
-      offline.src = './offline/balance-dispatch.js';
-      offline.addEventListener('load', () => {
-        try {
-          BalanceDispatch.boot();
-        } catch (error) {
-          showStartupError(error);
-        }
-      }, { once: true });
-      offline.addEventListener('error', showStartupError, { once: true });
-      document.head.append(offline);
-    } else {
-      import('./src/app.js').then(({ boot }) => boot()).catch(showStartupError);
-    }
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        BalanceDispatch.boot();
+      } catch (error) {
+        showStartupError(error);
+      }
+    }, { once: true });
   </script>
 </body>
 </html>

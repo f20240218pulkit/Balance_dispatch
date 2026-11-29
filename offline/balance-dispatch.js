@@ -283,6 +283,11 @@ var BalanceDispatch = (() => {
     const lessonProgress = find("#lesson-progress");
     const advanceLabel = find("#advance-label");
     const guide = find("#guide");
+    const rules = find("#rules");
+    const demo = find("#intro-demo");
+    const demoStatus = find("#demo-status");
+    const demoRightPull = find("#demo-right-pull");
+    const demoControlLabel = find("#demo-control-label");
     const complete = find("#guide-complete");
     const lessonPanel = find("#lesson");
     const practiceActions = find("#practice-actions");
@@ -303,6 +308,13 @@ var BalanceDispatch = (() => {
     const productButtons = /* @__PURE__ */ new Map();
     const slotButtons = /* @__PURE__ */ new Map();
     let renderedOrder = null;
+    function toggleDemo() {
+      const balanced = demo.dataset.balanced !== "true";
+      demo.dataset.balanced = String(balanced);
+      demoRightPull.textContent = balanced ? "4" : "8";
+      demoControlLabel.textContent = balanced ? "Reset preview" : "Move Cold brew to the 1\xD7 slot";
+      demoStatus.textContent = balanced ? "Balanced \xB7 4 on each side" : "Right side heavy";
+    }
     function build(order2) {
       renderedOrder = order2.id;
       const maxArm = Math.max(...order2.slots.map((slot2) => Math.abs(slot2.arm)));
@@ -334,6 +346,7 @@ var BalanceDispatch = (() => {
       const { screen, lesson, step, steps, feedback, canResume, paused } = tutorial;
       const inGame = screen === "game";
       const practising = screen === "practice";
+      root.body.dataset.screen = screen;
       guide.hidden = screen !== "intro";
       complete.hidden = screen !== "complete";
       action("open-guide").hidden = !inGame;
@@ -341,7 +354,7 @@ var BalanceDispatch = (() => {
         button2.hidden = !canResume;
       });
       find("#finish-practice-label").textContent = canResume ? "Resume game" : "Start game";
-      find("#start-practice-label").textContent = paused ? "Continue interactive tutorial" : "Start interactive tutorial";
+      find("#start-practice-label").textContent = paused ? "Continue tutorial" : "Start tutorial";
       lessonPanel.hidden = !practising;
       practiceActions.hidden = !practising;
       if (!inGame && !practising) {
@@ -472,7 +485,10 @@ var BalanceDispatch = (() => {
       const element = target === "product" ? productButtons.get(id) : target === "slot" ? slotButtons.get(id) : headings[target] ? find(headings[target]) : action(target);
       element?.focus({ preventScroll: ["product", "slot", "lesson"].includes(target) });
     }
-    return { render, announce, focus };
+    ["toggle-demo", "show-rules", "start-practice"].forEach((name) => {
+      action(name).disabled = false;
+    });
+    return { render, announce, focus, toggleDemo, openRules: () => rules.showModal() };
   }
 
   // src/drag.js
@@ -874,7 +890,9 @@ var BalanceDispatch = (() => {
       if (action === "open-guide" && screen === "game") {
         savedGame = state;
         show("intro", "guide");
-      } else if (action === "start-practice") startPractice();
+      } else if (action === "toggle-demo") view.toggleDemo();
+      else if (action === "show-rules") view.openRules();
+      else if (action === "start-practice") startPractice();
       else if (action === "restart-practice") startPractice(true);
       else if (action === "guide-overview") {
         paused = true;
@@ -898,6 +916,7 @@ var BalanceDispatch = (() => {
       else if (commands[action]) send({ type: commands[action] });
     });
     root.addEventListener("keydown", (event) => {
+      if (event.target.closest("dialog")) return;
       if (event.repeat && (event.key === "Enter" || event.key === " ") && event.target.closest("button")) {
         event.preventDefault();
         return;

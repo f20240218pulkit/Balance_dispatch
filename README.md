@@ -4,11 +4,11 @@ Load weighted products on a pivoting tray, balance both sides and send the order
 
 ## How to play
 
-The game opens on a full guide and an eight-step interactive practice order. Follow the highlighted product, slot or button. The practice tray teaches selection, placement, leverage, Undo and the two conditions for dispatch. Completing practice unlocks Order 1 with a fresh score. Open **How to play** mid-game to review the guide or repeat practice, then resume the current order.
+Try balancing the tray on the opening screen, then start the eight-step interactive tutorial. Follow the highlighted product, slot or button. The practice tray teaches selection, placement, leverage, Undo and the two conditions for dispatch. Completing practice unlocks Order 1 with a fresh score. **Quick rules** opens the reference. You can get back to it or repeat practice via **How to play** mid-game, then resume the current order.
 
 ## Play locally
 
-Download and extract the repository ZIP, then double-click `index.html` inside the extracted folder. The game uses the included offline bundle. You can also serve the repository root over HTTP.
+Download and extract the repository ZIP, then double-click `index.html` inside the extracted folder. The game uses the same JavaScript bundle from disk and over HTTP. You can also serve the repository root over HTTP.
 
 ```powershell
 py -m http.server 8000 --bind 127.0.0.1

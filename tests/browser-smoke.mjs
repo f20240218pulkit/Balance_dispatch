@@ -13,7 +13,7 @@ const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname.replace(/^\/demo\//, '/');
   const file = path === '/' ? 'index.html' : path.slice(1);
-  if (!/^(index\.html|styles\.css|src\/[a-z]+\.js)$/.test(file)) {
+  if (!/^(index\.html|styles\.css|offline\/balance-dispatch\.js)$/.test(file)) {
     response.writeHead(404).end();
     return;
   }
@@ -35,6 +35,7 @@ const levels = [
 const product = (page, id) => page.locator(`[data-product="${id}"]`);
 const slot = (page, id) => page.locator(`[data-slot="${id}"]`);
 const action = (page, id) => page.locator(`[data-action="${id}"]`);
+const introTitle = page => page.locator('#guide-title');
 
 function monitor(page) {
   const errors = [];
@@ -56,7 +57,7 @@ async function activate(page, locator, input) {
 }
 
 async function enterGame(page, input = 'click', checkGuide = false) {
-  await page.getByRole('heading', { name: 'How to play' }).waitFor();
+  await introTitle(page).waitFor();
   assert.equal(await page.locator('#play').isHidden(), true);
   await activate(page, action(page, 'start-practice'), input);
   assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 1 of 8');
@@ -95,12 +96,43 @@ async function enterGame(page, input = 'click', checkGuide = false) {
   assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
 }
 
+async function openingScreen(page, input, checkRules = false) {
+  const rules = action(page, 'show-rules');
+  const toggle = action(page, 'toggle-demo');
+  await introTitle(page).waitFor();
+  const fits = await page.evaluate(() => {
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = document.documentElement;
+    return scrollWidth <= clientWidth && scrollHeight <= clientHeight &&
+      [...document.querySelectorAll('#guide button:not([hidden])')].every(button => {
+        const box = button.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= clientHeight && box.width >= 44 && box.height >= 44;
+      });
+  });
+  assert.equal(fits, true, `Opening screen overflows at ${JSON.stringify(page.viewportSize())}`);
+  if (!checkRules) return;
+  await activate(page, toggle, input);
+  assert.equal(await page.locator('#demo-right-pull').textContent(), '4');
+  assert.match(await page.locator('#demo-status').textContent(), /Balanced/);
+  await activate(page, toggle, input);
+  assert.equal(await page.locator('#demo-right-pull').textContent(), '8');
+  await activate(page, rules, input);
+  const dialog = page.getByRole('dialog', { name: 'How to play' });
+  await dialog.waitFor();
+  const close = dialog.getByRole('button', { name: 'Close' });
+  assert.equal(await close.evaluate(el => document.activeElement === el), true);
+  if (input === 'keyboard') await page.keyboard.press('Escape');
+  else await activate(page, close, input);
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await rules.evaluate(el => document.activeElement === el), true);
+}
+
 async function journey(browser, { title, input, options, nested = false, offline = false }) {
   const page = await browser.newPage(options);
   const errors = monitor(page);
   try {
     const entry = offline ? pathToFileURL(join(offlineFolder, 'index.html')).href : nested ? `${url}demo/` : url;
     await page.goto(entry);
+    await openingScreen(page, input, nested || input === 'touch');
     await enterGame(page, input, nested);
     const requestsDuringPlay = [];
     await page.locator('[data-product="oats"]').waitFor();
@@ -273,14 +305,19 @@ async function touchDrag(browser) {
 async function failedStartup(browser) {
   const page = await browser.newPage();
   try {
-    await page.route('**/src/orders.js', route => route.abort());
+    await page.route('**/offline/balance-dispatch.js', async route => {
+      await introTitle(page).waitFor();
+      assert.equal(await action(page, 'start-practice').isDisabled(), true);
+      await route.abort();
+    });
     await page.goto(url);
     await page.getByText('The game could not load. Reload this page to try again.').waitFor();
     assert.equal(await page.locator('#play').isHidden(), true);
-    await page.unroute('**/src/orders.js');
+    await page.unroute('**/offline/balance-dispatch.js');
     await page.reload();
-    await page.getByRole('heading', { name: 'How to play' }).waitFor();
-    console.log('PASS interrupted module load and refresh recovery');
+    await introTitle(page).waitFor();
+    assert.equal(await action(page, 'start-practice').isEnabled(), true);
+    console.log('PASS opening screen during a slow load, script interruption and refresh recovery');
   } finally {
     await page.close();
   }
@@ -299,6 +336,17 @@ const matrix = {
       for (const width of [320, 375, 430, 700]) {
         await journey(browser, { title: `Android profile touch ${width}px`, input: 'touch',
           options: { ...devices['Pixel 7'], viewport: { width, height: width === 700 ? 370 : width === 320 ? 568 : 800 } } });
+      }
+      const shortPhone = await browser.newPage({ ...devices['Pixel 7'] });
+      try {
+        for (const viewport of [{ width: 320, height: 450 }, { width: 375, height: 520 }]) {
+          await shortPhone.setViewportSize(viewport);
+          await shortPhone.goto(url);
+          await openingScreen(shortPhone, 'touch');
+          console.log(`PASS opening screen at ${viewport.width} × ${viewport.height} with no scrolling`);
+        }
+      } finally {
+        await shortPhone.close();
       }
       await recovery(browser);
       await dragScenario(browser);
