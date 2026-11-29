@@ -38,3 +38,15 @@ Build a playable three-order HTML5 game. Publish each verified milestone to `mai
 - Verify the final GitHub head and summarize shipped functionality and any open release gates for Pulkit.
 
 The portfolio build uses a fictional dispatch brand and local results. The architecture leaves additional rounds and themes as data and real campaign rewards behind a separate service boundary.
+
+## Challenge requirements and sign-off
+
+| Brief requirement | Implementation | Evidence required |
+|---|---|---|
+| Simple, intuitive and enjoyable | Open directly on a forgiving order. Tap a product, then a slot. Show the tray tipping on the first move. Keep hints and recovery available and avoid timing pressure on the main run. | First-time players can place an item within 10 seconds, describe what happened and complete the game with the available hints. |
+| Android and iOS compatibility | Make touch tap the primary route, with drag optional. Use native buttons, Pointer Events, local assets, a responsive layout and no device motion permissions. | A complete playthrough on Android Chrome and iOS Safari. Cover narrow screens, landscape, a drag followed by a tap, and replay. Report emulation separately from a physical device. |
+| Interesting and original concept | A stationary tray responds to where the player puts weighted products. Later rounds vary leverage and the game accepts every exact solution. | The first placement demonstrates the mechanic. The catalog audit records the nearest public analogue, and tests cover all valid arrangements. |
+| Engaging without complicated instructions | Teach with visual feedback, then add one idea per order. Show `Select a product, then tap a slot` in the opening state. Put the detailed rule and worked examples behind the hint controls. | Main journey begins with a single instruction and completes without opening a tutorial or setting up an account. |
+| HTML5, CSS, JS, game logic and UI/UX | Ship a dependency-free static game with a separately tested integer rules engine, semantic controls and a responsive dispatch station. | Review the source, run the test suite, and play the normal interface using touch, mouse and keyboard. |
+
+No submission email or external campaign integration is part of this implementation.
