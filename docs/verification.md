@@ -19,6 +19,8 @@ The browser suite also checks swap, displacement, return, undo, reset, two-level
 | Actual Android Chrome and iOS Safari | On a physical device, open the hosted game in the normal browser. Complete and replay all orders. Try a quick drag followed by a tap, change orientation during an order, and check the loading and dispatch controls remain reachable. Record device, OS and browser version. |
 | Assistive technology | Play the keyboard route with a screen reader, checking selection, board updates, hint expansion and focus on the next order or results. |
 | First-time player test | Watch five new players without giving instructions. Record first-move time, understanding of Order 2, hint usage and completion. Investigate any repeated point of confusion. |
-| Public demo | Verify the final hosted URL on a fresh browser after deployment. Check its root and reload behavior and the normal play-through. A local nested HTTP test has passed. |
+| Public demo | Verify the final hosted URL on a fresh browser after deployment. Check its root and reload behavior and the normal play-through. Local nested HTTP and direct file tests cover both shipped entry paths. |
 
 Emulated iPhone and Android profiles check browser-engine behavior and layouts. Physical-device checks cover the platform-specific behavior left open above.
+
+The direct-file regression opens the extracted layout in a folder name containing spaces and parentheses. It uses only `index.html`, `styles.css` and the prebuilt offline bundle, then completes practice, all three orders and replay.

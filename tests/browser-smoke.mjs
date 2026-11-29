@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 
@@ -91,11 +94,12 @@ async function enterGame(page, input = 'click', checkGuide = false) {
   assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
 }
 
-async function journey(browser, { title, input, options, nested = false }) {
+async function journey(browser, { title, input, options, nested = false, offline = false }) {
   const page = await browser.newPage(options);
   const errors = monitor(page);
   try {
-    await page.goto(nested ? `${url}demo/` : url);
+    const entry = offline ? pathToFileURL(join(offlineFolder, 'index.html')).href : nested ? `${url}demo/` : url;
+    await page.goto(entry);
     await enterGame(page, input, nested);
     const requestsDuringPlay = [];
     await page.locator('[data-product="oats"]').waitFor();
@@ -286,6 +290,7 @@ const matrix = {
       ? { executablePath: process.env.BALANCE_CHROMIUM, args: ['--no-sandbox'] } : {});
     try {
       console.log(`Chromium ${browser.version()}`);
+      await journey(browser, { title: 'double-clicked index.html from disk', input: 'click', offline: true });
       await journey(browser, { title: 'desktop mouse', input: 'click', options: { viewport: { width: 1024, height: 768 } } });
       await journey(browser, { title: '320px keyboard, reduced motion and nested root', input: 'keyboard', nested: true,
         options: { viewport: { width: 320, height: 700 }, reducedMotion: 'reduce' } });
@@ -306,6 +311,7 @@ const matrix = {
       ? { executablePath: process.env.BALANCE_WEBKIT } : {});
     try {
       console.log(`WebKit ${browser.version()}`);
+      await journey(browser, { title: 'WebKit file URL', input: 'click', offline: true });
       await journey(browser, { title: 'iPhone viewport and touch profile on WebKit', input: 'touch',
         options: { ...devices['iPhone 13'] } });
       await journey(browser, { title: 'iPhone landscape viewport on WebKit', input: 'touch',
@@ -319,6 +325,7 @@ const matrix = {
     const browser = await firefox.launch();
     try {
       console.log(`Firefox ${browser.version()}`);
+      await journey(browser, { title: 'Firefox file URL', input: 'click', offline: true });
       await journey(browser, { title: 'Firefox desktop mouse', input: 'click',
         options: { viewport: { width: 1024, height: 768 } } });
     } finally {
@@ -327,9 +334,14 @@ const matrix = {
   },
 };
 
+const offlineFolder = await mkdtemp(join(tmpdir(), 'Balance Dispatch (extracted) '));
 try {
+  await mkdir(join(offlineFolder, 'offline'));
+  await Promise.all(['index.html', 'styles.css', 'offline/balance-dispatch.js'].map(file =>
+    copyFile(new URL(`../${file}`, import.meta.url), join(offlineFolder, file))));
   const requested = process.argv.slice(2);
   for (const key of requested.length ? requested : Object.keys(matrix)) await matrix[key]();
 } finally {
   server.close();
+  await rm(offlineFolder, { recursive: true, force: true });
 }

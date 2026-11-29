@@ -8,17 +8,21 @@ The game opens on a full guide and an eight-step interactive practice order. Fol
 
 ## Play locally
 
-The game uses plain HTML, CSS and JavaScript. It runs on a static web server with no build step, account or API key.
+Download and extract the repository ZIP, then double-click `index.html` inside the extracted folder. The game uses the included offline bundle. You can also serve the repository root over HTTP.
 
-```sh
-python3 -m http.server 8000
+```powershell
+py -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [localhost:8000](http://localhost:8000). On Windows, `py -m http.server 8000` is equivalent. Host the repository’s root, where `index.html`, `styles.css` and `src/` are located.
+On macOS or Linux, use `python3` in place of `py`. Open [127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
 - **Touch or mouse:** Select a product and activate a tray slot. You can also drag a product onto the tray.
 - **Keyboard:** Tab between controls. Enter or Space activates a product, slot or action. Escape dismisses the hint or clears your selection.
 - **Balance:** Every product must be loaded. A product pulls harder farther from the pivot. The heavier side dips. Use the hints, **Undo**, **Reset** and **Return to rack** to adjust your load.
+
+## Development
+
+Run `npm ci` to install the development bundler. After changing the JavaScript modules in `src/`, run `npm run build:offline` and commit the updated `offline/balance-dispatch.js`. Run `npm run check:offline` to confirm the bundle matches the source.
 
 ## Tests
 

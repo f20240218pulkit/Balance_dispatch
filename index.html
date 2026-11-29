@@ -107,17 +107,35 @@
     </section>
     <div id="announcements" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   </main>
-  <script type="module">
-    import('./src/app.js').then(({ boot }) => boot()).catch(error => {
+  <script>
+    function showStartupError(error) {
       document.querySelector('#play').hidden = true;
       document.querySelector('#results').hidden = true;
       document.querySelector('#guide').hidden = true;
       document.querySelector('#guide-complete').hidden = true;
       const status = document.querySelector('#startup');
       status.hidden = false;
-      status.textContent = 'The game could not load. Reload this page to try again.';
+      status.textContent = location.protocol === 'file:'
+        ? 'The game could not load. Extract the full ZIP, then open index.html inside the extracted folder.'
+        : 'The game could not load. Reload this page to try again.';
       console.error('Balance Dispatch startup failed', error);
-    });
+    }
+
+    if (location.protocol === 'file:') {
+      const offline = document.createElement('script');
+      offline.src = './offline/balance-dispatch.js';
+      offline.addEventListener('load', () => {
+        try {
+          BalanceDispatch.boot();
+        } catch (error) {
+          showStartupError(error);
+        }
+      }, { once: true });
+      offline.addEventListener('error', showStartupError, { once: true });
+      document.head.append(offline);
+    } else {
+      import('./src/app.js').then(({ boot }) => boot()).catch(showStartupError);
+    }
   </script>
 </body>
 </html>
