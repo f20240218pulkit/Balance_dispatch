@@ -103,6 +103,10 @@ export function boot() {
   });
 
   root.addEventListener('keydown', event => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ') && event.target.closest('button')) {
+      event.preventDefault();
+      return;
+    }
     if (event.key !== 'Escape') return;
     if (hintOpen) closeHint();
     else if (drag.cancel(true)) view.announce('Drag canceled.');

@@ -36,6 +36,11 @@ const action = (page, id) => page.locator(`[data-action="${id}"]`);
 function monitor(page) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('requestfailed', request => errors.push(`Request failed ${request.url()}`));
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`);
+  });
   return errors;
 }
 
@@ -52,6 +57,9 @@ async function journey(browser, { title, input, options, nested = false }) {
   const errors = monitor(page);
   try {
     await page.goto(nested ? `${url}demo/` : url);
+    const requestsDuringPlay = [];
+    await page.locator('[data-product="oats"]').waitFor();
+    page.on('request', request => requestsDuringPlay.push(request.url()));
     for (const [i, moves] of levels.entries()) {
       await page.getByText(`Order ${i + 1} of 3`, { exact: true }).waitFor();
       assert.equal(await action(page, 'dispatch').isDisabled(), true);
@@ -75,6 +83,7 @@ async function journey(browser, { title, input, options, nested = false }) {
     await page.getByRole('heading', { name: 'Split the load' }).waitFor();
     assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
     assert.deepEqual(errors, []);
+    assert.deepEqual(requestsDuringPlay, []);
     console.log(`PASS ${title}`);
   } finally {
     await page.close();
@@ -152,15 +161,57 @@ async function dragScenario(browser) {
     await startDrag('juice');
     await endDrag('r1');
     assert.equal(await action(page, 'dispatch').isEnabled(), true);
-    await page.evaluate(() => {
-      const dispatch = document.querySelector('[data-action=dispatch]');
-      dispatch.click();
-      dispatch.click();
-    });
+    await action(page, 'dispatch').focus();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await action(page, 'advance').isVisible(), true);
+    assert.equal(await page.locator('#progress-label').textContent(), 'Order 1 of 3');
+    await page.evaluate(() => document.querySelector('[data-action=dispatch]').click());
     await action(page, 'advance').click();
     assert.equal(await page.locator('#progress-label').textContent(), 'Order 2 of 3');
+    await product(page, 'tea').click();
+    await slot(page, 'lf').click();
+    await startDrag('jam');
+    await page.evaluate(() => document.querySelector('[data-action=reset]').click());
+    await endDrag('ln');
+    assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
+    await startDrag('jam');
+    await page.setViewportSize({ width: 705, height: 390 });
+    await endDrag('ln');
+    assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
     assert.deepEqual(errors, []);
-    console.log('PASS drag, invalid drop, cancel, follow-up tap and duplicate dispatch');
+    console.log('PASS drag, invalid drop, cancel, follow-up tap, held Enter, duplicate dispatch, reset and resize');
+  } finally {
+    await page.close();
+  }
+}
+
+async function touchDrag(browser) {
+  const page = await browser.newPage({ ...devices['Pixel 7'] });
+  const errors = monitor(page);
+  try {
+    await page.goto(url);
+    await product(page, 'oats').waitFor();
+    const session = await page.context().newCDPSession(page);
+    const from = await product(page, 'oats').boundingBox();
+    const to = await slot(page, 'l1').boundingBox();
+    const point = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    const start = point(from);
+    const end = point(to);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    for (const portion of [.2, .55, 1]) {
+      const x = start.x + (end.x - start.x) * portion;
+      const y = start.y + (end.y - start.y) * portion;
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.equal(await slot(page, 'l1').getAttribute('data-occupant'), 'oats');
+    await product(page, 'jam').tap();
+    await slot(page, 'l2').tap();
+    assert.equal(await slot(page, 'l2').getAttribute('data-occupant'), 'jam');
+    assert.deepEqual(errors, []);
+    console.log('PASS emulated Android touch drag followed by ordinary tap');
   } finally {
     await page.close();
   }
@@ -197,13 +248,15 @@ const matrix = {
       }
       await recovery(browser);
       await dragScenario(browser);
+      await touchDrag(browser);
       await failedStartup(browser);
     } finally {
       await browser.close();
     }
   },
   webkit: async () => {
-    const browser = await webkit.launch();
+    const browser = await webkit.launch(process.env.BALANCE_WEBKIT
+      ? { executablePath: process.env.BALANCE_WEBKIT } : {});
     try {
       console.log(`WebKit ${browser.version()}`);
       await journey(browser, { title: 'iPhone viewport and touch profile on WebKit', input: 'touch',

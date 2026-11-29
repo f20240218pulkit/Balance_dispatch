@@ -116,6 +116,7 @@ export function createView(root) {
     leftTotal.textContent = `L ${board.left}`;
     rightTotal.textContent = `R ${board.right}`;
     station.dataset.ready = String(board.ready && !locked);
+    station.dataset.phase = state.phase;
     const angle = Math.max(-8, Math.min(8, board.imbalance * 1.25));
     tray.style.setProperty('--tilt', `${angle}deg`);
     station.style.setProperty('--gauge-position', `${angle * 5.5}%`);

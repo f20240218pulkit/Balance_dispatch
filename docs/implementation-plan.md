@@ -50,3 +50,11 @@ The portfolio build uses a fictional dispatch brand and local results. The archi
 | HTML5, CSS, JS, game logic and UI/UX | Ship a dependency-free static game with a separately tested integer rules engine, semantic controls and a responsive dispatch station. | Review the source, run the test suite, and play the normal interface using touch, mouse and keyboard. |
 
 No submission email or external campaign integration is part of this implementation.
+
+## Milestone status
+
+1. Published the repository setup, architecture and challenge requirements.
+2. Implemented the three authored orders and rules, with exhaustive board checks.
+3. Implemented the playable interface with tap, keyboard, drag, hints, undo, dispatch and replay.
+4. Added browser verification and documented the test matrix in [verification.md](verification.md).
+5. Before submission, run the final physical iOS Safari and Android Chrome checks, screen-reader walkthrough and first-time playtest. Verify the public game URL when hosted.

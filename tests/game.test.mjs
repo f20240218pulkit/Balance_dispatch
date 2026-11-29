@@ -139,3 +139,39 @@ test('later reset preserves earlier results and theme text has no effect on read
   const locations = order.products.map(product => order.solution[product.id]);
   assert.deepEqual(deriveBoard(alternate, locations), deriveBoard(order, locations));
 });
+
+test('every legal board preserves inventory and undo across 143,975 move and return candidates', () => {
+  let candidates = 0;
+  for (const [orderIndex, order] of orders.entries()) {
+    const slotIds = order.slots.map(slot => slot.id);
+    const initial = createSession(orders);
+    for (const locations of boards(order.products.length, slotIds)) {
+      Object.freeze(locations);
+      for (const [index, product] of order.products.entries()) {
+        const state = { ...initial, orderIndex, round: { ...initial.round, locations, selectedProductId: product.id } };
+        for (const destination of [...slotIds, null]) {
+          candidates += 1;
+          const next = destination === null ? command(state, 'RETURN_SELECTED') : move(state, product.id, destination);
+          const source = locations[index];
+          if (source === destination) {
+            assert.equal(next, state);
+            continue;
+          }
+          const expected = locations.map((location, i) => {
+            if (i === index) return destination;
+            if (destination !== null && location === destination) return source;
+            return location;
+          });
+          assert.deepEqual(next.round.locations, expected);
+          const occupied = next.round.locations.filter(location => location !== null);
+          assert.equal(new Set(occupied).size, occupied.length);
+          assert.equal(next.round.actions, 1);
+          const undone = command(next, 'UNDO');
+          assert.deepEqual(undone.round.locations, locations);
+          assert.equal(undone.round.actions, 1);
+        }
+      }
+    }
+  }
+  assert.equal(candidates, 143975);
+});

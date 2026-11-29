@@ -303,3 +303,7 @@ Start the game with local, lightweight assets. Product graphics can load after s
 | **4. Tuning and distribution** | Run the usability exercise, fix observed friction, rerun the affected checks, and package and verify the static bundle and hosted root. | Every F01–F22 row has evidence against the release candidate or an explicitly recorded verification gap. Publish the tested build, source package and README. |
 
 Maintain a release record with the candidate commit, date, test ID, result, browser/device where applicable and a short observation or log. A gameplay blocker, duplicate result, missing keyboard path, lost product, unsolvable order or inaccessible entry blocks release. A device that could only be emulated is listed as such. This keeps claims about quality tied to reproducible evidence and makes it clear what still needs checking before submission.
+
+### Browser implementation notes
+
+The playable implementation separates visual packaging from the weight and arm data using CSS and built-in label fallbacks. There are no runtime image, font or package downloads. For a confirmed touch tap on a board control, the pointer adapter forwards one activation through that button's click path and scopes suppression to the companion native click. This preserves immediate tap after drag in the emulated mobile regression while mouse and keyboard use their normal activation path. Capture stays on the original hit-tested element, including a product label nested inside its button. This avoids treating an implicit touch capture handoff as gesture cancellation.

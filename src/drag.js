@@ -22,6 +22,13 @@ export function attachDrag(root, { context, commit, restoreFocus }) {
     if (target) target.dataset.over = 'true';
   }
 
+  function suppressCompanionClick(gesture, destination = null) {
+    suppressClick = {
+      pointerId: gesture.pointerId,
+      origin: gesture.origin, destination, until: performance.now() + 450,
+    };
+  }
+
   function finish(pointerId, refocus = false) {
     if (!active || active.pointerId !== pointerId) return null;
     const gesture = active;
@@ -30,9 +37,9 @@ export function attachDrag(root, { context, commit, restoreFocus }) {
     paint = 0;
     gesture.preview?.remove();
     if (gesture.target) delete gesture.target.dataset.over;
-    if (gesture.origin.hasPointerCapture(pointerId)) gesture.origin.releasePointerCapture(pointerId);
+    if (gesture.captureTarget.hasPointerCapture(pointerId)) gesture.captureTarget.releasePointerCapture(pointerId);
     if (gesture.preview) {
-      suppressClick = { pointerId, until: performance.now() + 450 };
+      suppressCompanionClick(gesture);
       if (refocus) restoreFocus(gesture.origin);
     }
     return gesture;
@@ -49,11 +56,10 @@ export function attachDrag(root, { context, commit, restoreFocus }) {
     const origin = event.target.closest('button[data-product], button[data-slot]');
     if (!origin || origin.disabled) return;
     const productId = origin.dataset.product || origin.dataset.occupant;
-    if (!productId) return;
     active = {
-      pointerId: event.pointerId, origin, productId, context: context(),
-      startX: event.clientX, startY: event.clientY,
-      x: event.clientX, y: event.clientY, preview: null, target: null,
+      pointerId: event.pointerId, origin, captureTarget: event.target, productId, context: context(),
+      startX: event.clientX, startY: event.clientY, pointerType: event.pointerType,
+      x: event.clientX, y: event.clientY, preview: null, target: null, moved: false,
     };
   });
 
@@ -63,7 +69,10 @@ export function attachDrag(root, { context, commit, restoreFocus }) {
     active.y = event.clientY;
     if (!active.preview) {
       if (Math.hypot(active.x - active.startX, active.y - active.startY) < threshold) return;
-      active.origin.setPointerCapture(event.pointerId);
+      active.moved = true;
+      if (!active.productId) return;
+      // Direct touch already captures its original descendant. Keep that target for mouse and touch.
+      active.captureTarget.setPointerCapture(event.pointerId);
       const pack = active.origin.querySelector('.pack-art');
       const preview = document.createElement('div');
       preview.className = 'drag-preview';
@@ -80,18 +89,33 @@ export function attachDrag(root, { context, commit, restoreFocus }) {
     const destination = active.preview ? slotAt(event.clientX, event.clientY) : null;
     const sameSlot = destination === active.origin;
     const gesture = finish(event.pointerId, !destination || sameSlot);
-    if (gesture.preview && destination && !sameSlot) {
-      commit(gesture.productId, destination.dataset.slot, gesture.context);
+    if (gesture.preview) {
+      suppressCompanionClick(gesture, destination);
+      if (destination && !sameSlot) commit(gesture.productId, destination.dataset.slot, gesture.context);
+      return;
+    }
+    const releasedOn = document.elementFromPoint(event.clientX, event.clientY)?.closest('button');
+    if (gesture.pointerType === 'touch' && !gesture.moved && releasedOn === gesture.origin
+      && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) < threshold) {
+      // Activate the board button once even if the browser suppresses a click after a drag.
+      suppressCompanionClick(gesture);
+      gesture.origin.click();
     }
   });
 
   window.addEventListener('pointercancel', event => finish(event.pointerId, true));
-  root.addEventListener('lostpointercapture', event => finish(event.pointerId, true));
+  root.addEventListener('lostpointercapture', event => {
+    if (event.target === active?.captureTarget) finish(event.pointerId, true);
+  });
   window.addEventListener('resize', () => { cancel(true); });
   window.addEventListener('blur', () => { cancel(); });
   root.addEventListener('click', event => {
     if (!suppressClick || event.detail === 0 || performance.now() > suppressClick.until) return;
-    if (event.pointerId > 0 && event.pointerId !== suppressClick.pointerId) return;
+    const samePointer = event.pointerId === suppressClick.pointerId;
+    const relatedTarget = suppressClick.origin.contains(event.target) || suppressClick.destination?.contains(event.target);
+    // WebKit can report the native click after touch as a mouse click with another pointer ID.
+    const compatibilityClick = (!event.pointerType || event.pointerType === 'mouse') && relatedTarget;
+    if (!samePointer && !compatibilityClick) return;
     suppressClick = null;
     event.preventDefault();
     event.stopImmediatePropagation();

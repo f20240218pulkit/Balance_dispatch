@@ -174,3 +174,11 @@ h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); line-height: 1.03; letter-spacing: 
 .slot .slot-name { text-transform: capitalize; }
 .slot[data-occupied="true"] { gap: 1px; }
 .tools button, .hint-actions button { min-width: 44px; }
+.station[data-phase="dispatched"] #balance-status { color: var(--green); }
+@media (prefers-reduced-motion: no-preference) {
+  .station[data-phase="dispatched"] .scale-backdrop { animation: dispatch-confirmation 400ms ease-out; }
+}
+@keyframes dispatch-confirmation {
+  from { background-color: #9cc39e; }
+  to { background-color: transparent; }
+}

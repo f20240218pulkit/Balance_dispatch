@@ -21,3 +21,15 @@ Open [localhost:8000](http://localhost:8000). On Windows, `py -m http.server 800
 Use Node.js 22 or later and run `npm test`. The unit suite checks the three layouts against an independent signed-sum oracle, along with swaps, undo, hint levels, dispatch guards and the full 11-placement journey.
 
 [Implementation plan](docs/implementation-plan.md) · [Systems architecture](docs/architecture.md)
+
+The browser smoke suite uses Playwright as a development-only tool. To run it locally from the repository root:
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium webkit firefox
+node tests/browser-smoke.mjs
+```
+
+Pass `chromium`, `webkit` or `firefox` to run one engine. The test script starts its own local server. On Linux, the engines may also need their system libraries.
+
+[Verification record](docs/verification.md)
