@@ -9,11 +9,13 @@ import { once } from 'node:events';
 
 const require = createRequire(import.meta.url);
 const { chromium, webkit, firefox, devices } = require('playwright');
-const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
+const fontFiles = ['fonts/luckiest-guy-latin.woff2', 'fonts/fredoka-latin.woff2'];
+const publicFiles = ['index.html', 'styles.css', 'offline/balance-dispatch.js', ...fontFiles];
+const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname.replace(/^\/demo\//, '/');
   const file = path === '/' ? 'index.html' : path.slice(1);
-  if (!/^(index\.html|styles\.css|offline\/balance-dispatch\.js)$/.test(file)) {
+  if (!publicFiles.includes(file)) {
     response.writeHead(404).end();
     return;
   }
@@ -100,6 +102,11 @@ async function openingScreen(page, input, checkRules = false) {
   const rules = action(page, 'show-rules');
   const toggle = action(page, 'toggle-demo');
   await introTitle(page).waitFor();
+  const loadedFonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family.replaceAll('"', '')).sort();
+  });
+  assert.deepEqual(loadedFonts, ['Fredoka', 'Luckiest Guy']);
   const fits = await page.evaluate(() => {
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = document.documentElement;
     return scrollWidth <= clientWidth && scrollHeight <= clientHeight &&
@@ -386,8 +393,8 @@ const matrix = {
 
 const offlineFolder = await mkdtemp(join(tmpdir(), 'Balance Dispatch (extracted) '));
 try {
-  await mkdir(join(offlineFolder, 'offline'));
-  await Promise.all(['index.html', 'styles.css', 'offline/balance-dispatch.js'].map(file =>
+  await Promise.all(['offline', 'fonts'].map(folder => mkdir(join(offlineFolder, folder))));
+  await Promise.all(publicFiles.map(file =>
     copyFile(new URL(`../${file}`, import.meta.url), join(offlineFolder, file))));
   const requested = process.argv.slice(2);
   for (const key of requested.length ? requested : Object.keys(matrix)) await matrix[key]();

@@ -23,6 +23,6 @@ The browser suite also checks swap, displacement, return, undo, reset, two-level
 
 Emulated iPhone and Android profiles check browser-engine behavior and layouts. Physical-device checks cover the platform-specific behavior left open above.
 
-The direct-file regression opens the extracted layout in a folder name containing spaces and parentheses. It uses only `index.html`, `styles.css` and the prebuilt offline bundle, then completes practice, all three orders and replay.
+The direct-file regression opens the extracted layout in a folder name containing spaces and parentheses. It verifies that both bundled fonts load, then completes practice, all three orders and replay.
 
 The mobile UI checks measure visible buttons against a 44 × 44 CSS-pixel minimum and check for horizontal overflow after loading each order. The opening screen checks also cover vertical overflow down to a 320 × 450 viewport, toggling the preview, and closing the rules with touch or Escape.
