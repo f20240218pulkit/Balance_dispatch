@@ -2,18 +2,32 @@ import { applyCommand, createSession, deriveBoard, validateOrders } from './game
 import { orders } from './orders.js';
 import { createView, statusText } from './view.js';
 import { attachDrag } from './drag.js';
+import { allowsPracticeCommand, finishedLesson, lessons, practiceOrders } from './tutorial.js';
 
 export function boot() {
   validateOrders(orders);
+  validateOrders(practiceOrders);
   const root = document.querySelector('main');
   const view = createView(document);
   let state = createSession(orders);
   let boardRevision = 0;
   let hintOpen = false;
+  let screen = 'intro';
+  let savedGame = null;
+  let lessonIndex = 0;
+  let feedback = '';
+  let paused = false;
 
-  const order = () => orders[state.orderIndex];
+  const currentOrders = () => screen === 'practice' ? practiceOrders : orders;
+  const order = () => currentOrders()[state.orderIndex];
   const board = () => state.round ? deriveBoard(order(), state.round.locations) : null;
-  const render = () => view.render(state, order(), board(), orders.length, hintOpen);
+  function render() {
+    const boardVisible = screen === 'game' || screen === 'practice';
+    view.render(state, boardVisible ? order() : null, boardVisible ? board() : null, orders.length, hintOpen, {
+      screen, lesson: lessons[lessonIndex], step: lessonIndex + 1, steps: lessons.length,
+      feedback, canResume: savedGame !== null, paused,
+    });
+  }
   const name = id => order().products.find(product => product.id === id).name;
   const slotName = id => order().slots.find(slot => slot.id === id).label;
 
@@ -48,13 +62,63 @@ export function boot() {
     }
   }
 
+  function show(nextScreen, focus) {
+    drag.cancel();
+    boardRevision += 1;
+    screen = nextScreen;
+    hintOpen = false;
+    render();
+    view.focus(focus);
+  }
+
+  function startPractice(restart = false) {
+    if (restart || !paused) {
+      state = createSession(practiceOrders);
+      lessonIndex = 0;
+      feedback = '';
+    }
+    paused = false;
+    show('practice', 'lesson');
+  }
+
+  function startGame() {
+    state = savedGame ?? createSession(orders);
+    savedGame = null;
+    paused = false;
+    const focus = { results: 'results', dispatched: 'advance', playing: 'order' };
+    show('game', focus[state.phase]);
+  }
+
   function send(command, context) {
+    if (screen !== 'game' && screen !== 'practice') return;
     if (context && (context.revision !== boardRevision || context.orderId !== order().id)) return;
-    const update = applyCommand(state, orders, command);
+    const lesson = screen === 'practice' ? lessons[lessonIndex] : null;
+    if (lesson && !allowsPracticeCommand(lesson, state.round, command)) {
+      feedback = `Try the highlighted step. ${lesson.instruction}`;
+      render();
+      view.announce(feedback);
+      return;
+    }
+    const update = applyCommand(state, currentOrders(), command);
     state = update.state;
     if (update.boardChanged) {
       boardRevision += 1;
       drag.cancel();
+    }
+    if (lesson) {
+      feedback = '';
+      if (finishedLesson(lesson, update.event)) {
+        lessonIndex += 1;
+        if (lessonIndex === lessons.length) {
+          show('complete', 'complete');
+          view.announce('Practice order dispatched.');
+          return;
+        }
+        render();
+        view.focus('lesson');
+        view.announce(lessons[lessonIndex].instruction);
+        return;
+      }
     }
     if (['reset', 'dispatched', 'advanced', 'results', 'replayed'].includes(update.event?.type)) hintOpen = false;
     render();
@@ -80,11 +144,20 @@ export function boot() {
     return: 'RETURN_SELECTED', replay: 'PLAY_AGAIN',
   };
 
-  root.addEventListener('click', event => {
+  document.addEventListener('click', event => {
     const control = event.target.closest('button');
     if (!control || control.disabled) return;
     const { product, slot, action } = control.dataset;
-    if (product) send({ type: 'SELECT_PRODUCT', productId: product });
+    if (action === 'open-guide' && screen === 'game') {
+      savedGame = state;
+      show('intro', 'guide');
+    } else if (action === 'start-practice') startPractice();
+    else if (action === 'restart-practice') startPractice(true);
+    else if (action === 'guide-overview') {
+      paused = true;
+      show('intro', 'guide');
+    } else if (action === 'finish-practice' || action === 'resume' && savedGame) startGame();
+    else if (product) send({ type: 'SELECT_PRODUCT', productId: product });
     else if (slot) send({ type: 'ACTIVATE_SLOT', slotId: slot });
     else if (action === 'hint') {
       if (hintOpen) closeHint();

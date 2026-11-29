@@ -6,7 +6,7 @@ Balance Dispatch is a static, mobile-first browser game. The browser holds one i
 
 ## 1. System boundary and architecture decisions
 
-The release opens directly to three authored orders. A player can place, swap and unload products, recover from mistakes, reveal hints, dispatch each balanced load, review the results and replay. The site uses plain HTML, CSS and JavaScript modules. A static host serves the game files. During play, the browser performs rule evaluation, interaction handling and rendering locally. Reloading or reopening the page starts a new session. The demonstration models dispatch completion inside the game. Any future voucher campaign would have a separate, authenticated service that decides eligibility and issuance.
+The release opens to a written guide and an eight-step interactive practice order. Completing practice opens the three authored scored orders. A player can place, swap and unload products, recover from mistakes, reveal hints, dispatch each balanced load, review the results and replay. The site uses plain HTML, CSS and JavaScript modules. A static host serves the game files. During play, the browser performs rule evaluation, interaction handling and rendering locally. Reloading or reopening the page starts a new session. The demonstration models dispatch completion inside the game. Any future voucher campaign would have a separate, authenticated service that decides eligibility and issuance.
 
 ```mermaid
 flowchart TD
@@ -201,7 +201,7 @@ Every portfolio requirement below names its production owner, acceptance conditi
 
 | ID | Planned feature | Implementation owner and path | Acceptance condition | Verification |
 |---|---|---|---|---|
-| **F01** | Open straight to play | `index.html` → `app.boot` → `createSession` → `view.render` | A fresh visit opens to Order 1 of 3, empty tray, visible instruction and three selectable products. | B01, D01 |
+| **F01** | Guided entry into play | `index.html` → `app.boot` → `tutorial.js` → `view.render` | A fresh visit shows the guide. Completing practice opens a clean Order 1 of 3. Reopening the guide can suspend and restore a live order. | B01, D01 |
 | **F02** | Three progressively different orders | `orders.js`, `deriveBoard`, `ADVANCE` | Each board has the authored weights, distances, order and slot layout. The reference solutions and independent solution counts agree. | U01, B01, P01 |
 | **F03** | Recognize and select a product | `view` labels and selection → `SELECT_PRODUCT` or `ACTIVATE_SLOT` | Rack and loaded products can both be selected. Focus stays visible. Selecting the same product or Escape clears selection. | U02, B02, A01 |
 | **F04** | Tap and click placement | `app` delegated activation → `ACTIVATE_SLOT` → move transaction | A rack or loaded product moves to an empty slot. Inventory remains complete. Exactly one action is recorded. | U03, B01, D01 |
@@ -249,7 +249,7 @@ Use the ordinary URL and controls in browser checks. Browser automation can repe
 
 | Check | Procedure and expected evidence |
 |---|---|
-| **B01 · Full main journey** | Start with a fresh visit. Solve all three orders using the UI. Check the confirmation between orders, verify 11 actions for the known clean path, inspect results and replay. Capture the browser, viewport and commit. |
+| **B01 · Full main journey** | Start with a fresh visit. Finish the guided practice, then solve all three orders using the UI. Check the confirmation between orders, verify 11 actions for the known clean path, inspect results and replay. Capture the browser, viewport and commit. |
 | **B02 · Input parity and keyboard** | Load the same order through click/tap and native Enter/Space. Compare the occupied slots and action count. Complete a full keyboard-only run using hints and recovery controls. |
 | **B03 · Pointer edge cases** | Drag to a moving tilted target. Drop outside. Cancel with Escape and a synthetic cancel test. Lose capture, rotate the device mid-gesture, and release after reset. Drag and immediately tap a second product. Then test keyboard activation. Each intended action fires once. |
 | **B04 · Recovery through the UI** | Swap two loaded products, undo, displace one with a rack product, undo, then return an item. Confirm move totals and board restoration. Reset Order 2 and verify the Order 1 record and current counters survive. |
@@ -307,3 +307,7 @@ Maintain a release record with the candidate commit, date, test ID, result, brow
 ### Browser implementation notes
 
 The playable implementation separates visual packaging from the weight and arm data using CSS and built-in label fallbacks. There are no runtime image, font or package downloads. For a confirmed touch tap on a board control, the pointer adapter forwards one activation through that button's click path and scopes suppression to the companion native click. This preserves immediate tap after drag in the emulated mobile regression while mouse and keyboard use their normal activation path. Capture stays on the original hit-tested element, including a product label nested inside its button. This avoids treating an implicit touch capture handoff as gesture cancellation.
+
+### Interactive practice
+
+The controller shows the guide, practice board, completion screen or scored session. The practice board is a separate session that uses the same rules, board view and input adapters. Each authored step specifies the expected action. The controller validates the action before applying it, marks the next control after each success and announces the next instruction. A wrong action produces a coaching prompt without changing the board. On completion, the controller creates a new scored session or restores the suspended session. Reopening the written guide during practice preserves the current lesson.

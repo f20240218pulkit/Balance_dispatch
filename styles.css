@@ -132,7 +132,7 @@ h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); line-height: 1.03; letter-spacing: 
   color: #fffdf6; background: var(--green); box-shadow: 0 3px 0 #173e29; font-weight: 850;
 }
 .primary:disabled { background: #e6dcc7; color: #62584a; box-shadow: none; border-color: #b9aa8f; }
-.primary span { font-size: 1.22rem; line-height: 1; }
+.primary span[aria-hidden="true"] { font-size: 1.22rem; line-height: 1; }
 .tools, .hint-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: .55rem; }
 .tools button, .hint-actions button {
   background: var(--card); border: 1px solid var(--line); border-radius: .45rem;
@@ -181,4 +181,37 @@ h1 { font-size: clamp(1.65rem, 6vw, 2.5rem); line-height: 1.03; letter-spacing: 
 @keyframes dispatch-confirmation {
   from { background-color: #9cc39e; }
   to { background-color: transparent; }
+}
+
+/* Guided practice uses the same tray and product controls as a scored order. */
+.guide-link, .text-button {
+  color: var(--ink); background: transparent; border: 0; text-decoration: underline;
+  text-underline-offset: .22em; font-size: .82rem; font-weight: 780; padding: .15rem .45rem;
+}
+.guide-link { margin-left: auto; flex: none; }
+.masthead:has(.guide-link:not([hidden])) .progress { font-size: .75rem; }
+.masthead:has(.guide-link:not([hidden])) .progress-marks { display: none; }
+.guide { display: grid; gap: .8rem; }
+.guide-intro, .guide-rules section, .lesson {
+  padding: .9rem; background: var(--card); border: 1px solid var(--line); border-radius: .7rem;
+}
+.guide-intro p, .guide-rules p, .lesson p { margin: .3rem 0; color: var(--muted); }
+.guide-intro .primary { margin-top: .9rem; }
+.guide-rules { display: grid; gap: .6rem; }
+.guide-rules h2, .lesson h2 { margin: 0 0 .22rem; font-size: 1.1rem; line-height: 1.2; }
+.guide-rules p, .lesson p { font-size: .9rem; }
+.lesson {
+  margin-bottom: .65rem; padding: .65rem .75rem; border-left: 4px solid var(--green);
+}
+#lesson-counter { color: var(--green); font-size: .75rem; font-weight: 850; margin-top: 0; }
+#lesson-instruction { color: var(--ink); font-weight: 850; }
+#lesson-feedback { color: #8e3420; font-weight: 700; }
+#lesson-feedback:empty { display: none; }
+[data-guide-target] { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--green) !important; }
+[data-guide-target]:focus-visible { outline: 2px dashed var(--ink); outline-offset: 6px; }
+.practice-actions { margin-top: .5rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+@media (min-width: 540px) { .guide-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 370px) {
+  .masthead { gap: .3rem; }
+  .guide-link { font-size: .73rem; padding-inline: .2rem; }
 }

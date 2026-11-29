@@ -2,6 +2,10 @@
 
 Load weighted products on a pivoting tray, balance both sides and send the order. Three authored orders go from splitting a load to balancing five products at different distances.
 
+## How to play
+
+The game opens on a full guide and an eight-step interactive practice order. Follow the highlighted product, slot or button. The practice tray teaches selection, placement, leverage, Undo and the two conditions for dispatch. Completing practice unlocks Order 1 with a fresh score. Open **How to play** mid-game to review the guide or repeat practice, then resume the current order.
+
 ## Play locally
 
 The game uses plain HTML, CSS and JavaScript. It runs on a static web server with no build step, account or API key.

@@ -38,6 +38,11 @@ export function createView(root) {
   const progressLabel = find('#progress-label');
   const progressMarks = [...find('.progress-marks').children];
   const play = find('#play');
+  const guide = find('#guide');
+  const complete = find('#guide-complete');
+  const lessonPanel = find('#lesson');
+  const practiceActions = find('#practice-actions');
+  const practiceControls = ['reset', 'return', 'hint'].map(action);
   const results = find('#results');
   const orderTitle = find('#order-title');
   const instruction = find('#instruction');
@@ -82,12 +87,37 @@ export function createView(root) {
     }));
   }
 
-  function render(state, order, board, totalOrders, hintOpen) {
+  function render(state, order, board, totalOrders, hintOpen, tutorial) {
     find('#startup').hidden = true;
+    const { screen, lesson, step, steps, feedback, canResume, paused } = tutorial;
+    const inGame = screen === 'game';
+    const practising = screen === 'practice';
+    guide.hidden = screen !== 'intro';
+    complete.hidden = screen !== 'complete';
+    action('open-guide').hidden = !inGame;
+    root.querySelectorAll('[data-action="resume"]').forEach(button => { button.hidden = !canResume; });
+    find('#finish-practice-label').textContent = canResume ? 'Resume game' : 'Start game';
+    find('#start-practice-label').textContent = paused ? 'Continue interactive tutorial' : 'Start interactive tutorial';
+    lessonPanel.hidden = !practising;
+    practiceActions.hidden = !practising;
+    if (!inGame && !practising) {
+      progress.hidden = true;
+      play.hidden = true;
+      results.hidden = true;
+      return;
+    }
+    if (practising) {
+      find('#lesson-counter').textContent = `Step ${step} of ${steps}`;
+      find('#lesson-title').textContent = lesson.title;
+      find('#lesson-explanation').textContent = lesson.explanation;
+      find('#lesson-instruction').textContent = lesson.instruction;
+      find('#lesson-feedback').textContent = feedback;
+    }
+    find('.progress-marks').hidden = practising;
     progress.hidden = false;
     play.hidden = state.phase === 'results';
     results.hidden = state.phase !== 'results';
-    progressLabel.textContent = play.hidden ? `${totalOrders} of ${totalOrders} orders` : `Order ${state.orderIndex + 1} of ${totalOrders}`;
+    progressLabel.textContent = practising ? 'Practice' : play.hidden ? `${totalOrders} of ${totalOrders} orders` : `Order ${state.orderIndex + 1} of ${totalOrders}`;
     progressMarks.forEach((mark, i) => {
       mark.className = i < state.results.length ? 'complete' : i === state.orderIndex ? 'current' : '';
     });
@@ -108,6 +138,7 @@ export function createView(root) {
     const { locations, selectedProductId, history, hintLevel } = state.round;
     const selectedIndex = order.products.findIndex(product => product.id === selectedProductId);
     orderTitle.textContent = order.title;
+    instruction.hidden = practising;
     if (locked) instruction.textContent = 'The balanced load is on its way.';
     else if (selectedIndex >= 0) instruction.textContent = 'Choose a tray slot for the selected product.';
     else instruction.textContent = order.cue ?? 'Select a product, then tap a slot.';
@@ -160,6 +191,13 @@ export function createView(root) {
     action('undo').disabled = locked || history.length === 0;
     action('return').disabled = locked || selectedIndex < 0 || locations[selectedIndex] === null;
     action('reset').disabled = locked || board.loaded === 0 && history.length === 0;
+    practiceControls.forEach(control => { control.hidden = practising; });
+    const targetProduct = practising && lesson.productId !== selectedProductId ? lesson.productId : null;
+    const targetSlot = practising && lesson.productId === selectedProductId ? lesson.slotId : null;
+    for (const [id, element] of productButtons) element.toggleAttribute('data-guide-target', id === targetProduct);
+    for (const [id, element] of slotButtons) element.toggleAttribute('data-guide-target', id === targetSlot);
+    action('undo').toggleAttribute('data-guide-target', practising && lesson.type === 'undo');
+    action('dispatch').toggleAttribute('data-guide-target', practising && lesson.type === 'dispatch');
     action('hint').setAttribute('aria-expanded', String(hintOpen));
     hintPanel.hidden = !hintOpen || locked;
     if (hintOpen) {
@@ -180,9 +218,13 @@ export function createView(root) {
   }
 
   function focus(target, id) {
+    const headings = {
+      order: '#order-title', results: '#results-title', lesson: '#lesson-title',
+      guide: '#guide-title', complete: '#guide-complete-title',
+    };
     const element = target === 'product' ? productButtons.get(id) : target === 'slot' ? slotButtons.get(id)
-      : target === 'order' ? orderTitle : target === 'results' ? find('#results-title') : action(target);
-    element?.focus({ preventScroll: target === 'product' || target === 'slot' });
+      : headings[target] ? find(headings[target]) : action(target);
+    element?.focus({ preventScroll: ['product', 'slot', 'lesson'].includes(target) });
   }
 
   return { render, announce, focus };

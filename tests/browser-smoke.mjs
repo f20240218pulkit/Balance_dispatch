@@ -52,11 +52,51 @@ async function activate(page, locator, input) {
   else await locator.click();
 }
 
+async function enterGame(page, input = 'click', checkGuide = false) {
+  await page.getByRole('heading', { name: 'How to play' }).waitFor();
+  assert.equal(await page.locator('#play').isHidden(), true);
+  await activate(page, action(page, 'start-practice'), input);
+  assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 1 of 8');
+  if (checkGuide) {
+    await activate(page, product(page, 'coffee'), input);
+    assert.match(await page.locator('#lesson-feedback').textContent(), /Try the highlighted step/);
+    assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 1 of 8');
+    assert.equal(await product(page, 'jam').getAttribute('data-guide-target'), '');
+  }
+  await activate(page, product(page, 'jam'), input);
+  if (checkGuide) {
+    await activate(page, slot(page, 'rn'), input);
+    assert.equal(await page.locator('#load-count').textContent(), '0/4 loaded');
+    assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 2 of 8');
+    await activate(page, action(page, 'guide-overview'), input);
+    await activate(page, action(page, 'start-practice'), input);
+    assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 2 of 8');
+  }
+  await activate(page, slot(page, 'lf'), input);
+  await activate(page, product(page, 'coffee'), input);
+  await activate(page, slot(page, 'rf'), input);
+  await activate(page, action(page, 'undo'), input);
+  await activate(page, product(page, 'coffee'), input);
+  await activate(page, slot(page, 'rn'), input);
+  assert.equal(await action(page, 'dispatch').isDisabled(), true);
+  await activate(page, product(page, 'cocoa'), input);
+  await activate(page, slot(page, 'ln'), input);
+  await activate(page, product(page, 'crackers'), input);
+  await activate(page, slot(page, 'rf'), input);
+  assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 8 of 8');
+  await activate(page, action(page, 'dispatch'), input);
+  await page.getByRole('heading', { name: 'Practice order dispatched' }).waitFor();
+  await activate(page, action(page, 'finish-practice'), input);
+  await page.getByRole('heading', { name: 'Split the load' }).waitFor();
+  assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
+}
+
 async function journey(browser, { title, input, options, nested = false }) {
   const page = await browser.newPage(options);
   const errors = monitor(page);
   try {
     await page.goto(nested ? `${url}demo/` : url);
+    await enterGame(page, input, nested);
     const requestsDuringPlay = [];
     await page.locator('[data-product="oats"]').waitFor();
     page.on('request', request => requestsDuringPlay.push(request.url()));
@@ -95,8 +135,13 @@ async function recovery(browser) {
   const errors = monitor(page);
   try {
     await page.goto(url);
+    await enterGame(page);
     await product(page, 'oats').click();
     await slot(page, 'l1').click();
+    await action(page, 'open-guide').click();
+    await activate(page, action(page, 'start-practice'), 'click');
+    await page.locator('#practice-actions [data-action="resume"]').click();
+    assert.equal(await slot(page, 'l1').getAttribute('data-occupant'), 'oats');
     await product(page, 'jam').click();
     await slot(page, 'r1').click();
     await slot(page, 'l1').click();
@@ -144,6 +189,7 @@ async function dragScenario(browser) {
   }
   try {
     await page.goto(url);
+    await enterGame(page);
     await startDrag('oats');
     await endDrag('l1');
     assert.equal(await slot(page, 'l1').getAttribute('data-occupant'), 'oats');
@@ -192,6 +238,7 @@ async function touchDrag(browser) {
   const errors = monitor(page);
   try {
     await page.goto(url);
+    await enterGame(page, 'touch');
     await product(page, 'oats').waitFor();
     const session = await page.context().newCDPSession(page);
     const from = await product(page, 'oats').boundingBox();
@@ -226,7 +273,7 @@ async function failedStartup(browser) {
     assert.equal(await page.locator('#play').isHidden(), true);
     await page.unroute('**/src/orders.js');
     await page.reload();
-    await page.getByRole('heading', { name: 'Split the load' }).waitFor();
+    await page.getByRole('heading', { name: 'How to play' }).waitFor();
     console.log('PASS interrupted module load and refresh recovery');
   } finally {
     await page.close();

@@ -12,6 +12,7 @@
 <body>
   <header class="masthead">
     <div class="wordmark" aria-label="Balance Dispatch"><span>Balance</span><span>Dispatch</span></div>
+    <button type="button" class="guide-link" data-action="open-guide" hidden>How to play</button>
     <div class="progress" id="progress" hidden>
       <span id="progress-label"></span>
       <span class="progress-marks" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -20,11 +21,39 @@
   <main class="game">
     <p id="startup" role="status">Loading the dispatch station…</p>
     <noscript><p>Enable JavaScript to play Balance Dispatch.</p></noscript>
+    <section class="guide" id="guide" aria-labelledby="guide-title" hidden>
+      <header class="guide-intro">
+        <h1 id="guide-title" tabindex="-1">How to play</h1>
+        <p>Load every product onto the tray. Balance both sides, then dispatch the order.</p>
+        <button type="button" class="primary" data-action="start-practice"><span id="start-practice-label">Start interactive tutorial</span> <span aria-hidden="true">→</span></button>
+        <button type="button" class="text-button" data-action="resume" hidden>Resume game</button>
+      </header>
+      <div class="guide-rules">
+        <section><h2>Place a product</h2><p>The rack shows every product and its weight. Tap a product, then tap a highlighted tray slot. You can also drag it straight to the tray. With a keyboard, use Tab to move between controls and Enter or Space to activate them.</p></section>
+        <section><h2>Read the tray</h2><p>The side with more pull dips. Use the balance message and the L and R totals to see which side needs more pull. The tray levels when both totals match.</p></section>
+        <section><h2>Use near and far slots</h2><p>Pull equals weight multiplied by the slot’s distance from the middle. For example, a weight-2 product in a 2× slot pulls with 4 units, the same as a weight-4 product in a 1× slot. Later orders introduce slots at different distances.</p></section>
+        <section><h2>Adjust, then dispatch</h2><p>Tap a loaded product to select it and move it to another slot. Two loaded products swap if you move one onto the other. A rack product placed on an occupied slot sends the old product back to the rack. You can also use Return to rack, Undo or Reset.</p><p>Dispatch lights up when every product is on the tray and the sides balance. Use Hint for a clue and Show solution if you’re stuck. There’s no timer.</p></section>
+      </div>
+    </section>
+    <section class="guide guide-intro" id="guide-complete" aria-labelledby="guide-complete-title" hidden>
+      <div class="result-check" aria-hidden="true">✓</div>
+      <h1 id="guide-complete-title" tabindex="-1">Practice order dispatched</h1>
+      <p>You placed products, used Undo and balanced the load. Try those moves in the three orders ahead. Practice moves stay off your results.</p>
+      <button type="button" class="primary" data-action="finish-practice"><span id="finish-practice-label">Start game</span><span aria-hidden="true">→</span></button>
+      <button type="button" class="text-button" data-action="restart-practice">Practise again</button>
+    </section>
     <section id="play" aria-labelledby="order-title" hidden>
       <header class="order-header">
         <h1 id="order-title" tabindex="-1"></h1>
         <p id="instruction"></p>
       </header>
+      <section class="lesson" id="lesson" aria-labelledby="lesson-title" hidden>
+        <p id="lesson-counter"></p>
+        <h2 id="lesson-title" tabindex="-1"></h2>
+        <p id="lesson-explanation"></p>
+        <p id="lesson-instruction"></p>
+        <p id="lesson-feedback"></p>
+      </section>
       <div class="station">
         <div class="station-head">
           <span id="balance-status"></span>
@@ -55,6 +84,11 @@
           <button type="button" data-action="hint" aria-controls="hint-panel" aria-expanded="false">Hint</button>
         </div>
       </div>
+      <div class="practice-actions" id="practice-actions" hidden>
+        <button type="button" class="text-button" data-action="restart-practice">Restart practice</button>
+        <button type="button" class="text-button" data-action="guide-overview">Read full guide</button>
+        <button type="button" class="text-button" data-action="resume" hidden>Resume game</button>
+      </div>
       <section class="hint-panel" id="hint-panel" aria-label="Order hint" hidden>
         <p id="principle-hint"></p>
         <ul id="solution-hint" hidden></ul>
@@ -77,6 +111,8 @@
     import('./src/app.js').then(({ boot }) => boot()).catch(error => {
       document.querySelector('#play').hidden = true;
       document.querySelector('#results').hidden = true;
+      document.querySelector('#guide').hidden = true;
+      document.querySelector('#guide-complete').hidden = true;
       const status = document.querySelector('#startup');
       status.hidden = false;
       status.textContent = 'The game could not load. Reload this page to try again.';
