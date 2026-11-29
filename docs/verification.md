@@ -6,7 +6,7 @@
 |---|---|
 | Node.js 24 | Eight rule tests passed. The independent oracle enumerated 4,197 complete and partial boards, including 44 eligible layouts. The suite also exercised 143,975 move and return candidates across those boards. The clean three-order run took 11 placements. |
 | Chromium 158 desktop | Completed the mouse and keyboard journeys. Verified overlap-free horizontal layout, 44 CSS-pixel minimum slot targets, focus forwarding, nested hosting, reduced motion, startup recovery, and no additional requests during play. |
-| Chromium 158 Android-profile emulation | Played all three orders using tap at 375px and 430px portrait and a 700px landscape viewport. A touch drag followed immediately by a tap passed through the instrumented CDP touch path. |
+| Chromium 158 Android-profile emulation | Played all three orders using tap at 320px, 375px and 430px portrait and a 700px landscape viewport. A touch drag followed immediately by a tap passed through the instrumented CDP touch path. |
 | WebKit 26.5 iPhone-profile emulation | Played all three orders using tap in portrait and landscape, with the expected results and replay. Exercised pointer drag and recovery separately on the same browser engine. |
 | Firefox 153 desktop | Completed all three orders and replayed using desktop mouse input. |
 
@@ -24,3 +24,5 @@ The browser suite also checks swap, displacement, return, undo, reset, two-level
 Emulated iPhone and Android profiles check browser-engine behavior and layouts. Physical-device checks cover the platform-specific behavior left open above.
 
 The direct-file regression opens the extracted layout in a folder name containing spaces and parentheses. It uses only `index.html`, `styles.css` and the prebuilt offline bundle, then completes practice, all three orders and replay.
+
+The mobile UI checks measure all visible gameplay buttons against a 44 × 44 CSS-pixel minimum and check for horizontal overflow after loading each order. The guide, practice, six-slot board and results were also inspected at 320 × 568.

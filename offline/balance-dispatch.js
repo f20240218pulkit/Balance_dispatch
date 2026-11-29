@@ -280,6 +280,8 @@ var BalanceDispatch = (() => {
     const progressLabel = find("#progress-label");
     const progressMarks = [...find(".progress-marks").children];
     const play = find("#play");
+    const lessonProgress = find("#lesson-progress");
+    const advanceLabel = find("#advance-label");
     const guide = find("#guide");
     const complete = find("#guide-complete");
     const lessonPanel = find("#lesson");
@@ -348,7 +350,10 @@ var BalanceDispatch = (() => {
         results.hidden = true;
         return;
       }
+      play.dataset.mode = practising ? "practice" : "game";
       if (practising) {
+        lessonProgress.max = steps;
+        lessonProgress.value = step;
         find("#lesson-counter").textContent = `Step ${step} of ${steps}`;
         find("#lesson-title").textContent = lesson.title;
         find("#lesson-explanation").textContent = lesson.explanation;
@@ -386,8 +391,8 @@ var BalanceDispatch = (() => {
       else instruction.textContent = order2.cue ?? "Select a product, then tap a slot.";
       balanceStatus.textContent = statusText(board, state.phase, order2.products.length);
       loadCount.textContent = `${board.loaded}/${order2.products.length} loaded`;
-      leftTotal.textContent = `L ${board.left}`;
-      rightTotal.textContent = `R ${board.right}`;
+      leftTotal.textContent = board.left;
+      rightTotal.textContent = board.right;
       station.dataset.ready = String(board.ready && !locked);
       station.dataset.phase = state.phase;
       const angle = Math.max(-8, Math.min(8, board.imbalance * 1.25));
@@ -398,6 +403,7 @@ var BalanceDispatch = (() => {
         const loaded = locations[index] !== null;
         element.disabled = locked || loaded;
         element.classList.toggle("is-loaded", loaded);
+        element.lastElementChild.textContent = loaded ? "Loaded" : `Weight ${product.weight}`;
         element.setAttribute("aria-pressed", String(selectedProductId === product.id && !loaded));
         element.setAttribute("aria-label", `${product.name}, weight ${product.weight}${loaded ? ", on tray" : ""}`);
       });
@@ -424,7 +430,7 @@ var BalanceDispatch = (() => {
       action("dispatch").hidden = locked;
       action("dispatch").disabled = locked || !board.ready;
       action("advance").hidden = !locked;
-      action("advance").textContent = state.orderIndex + 1 === totalOrders ? "View results" : "Next order";
+      advanceLabel.textContent = state.orderIndex + 1 === totalOrders ? "View results" : "Next order";
       find("#tools").hidden = locked;
       action("undo").disabled = locked || history.length === 0;
       action("return").disabled = locked || selectedIndex < 0 || locations[selectedIndex] === null;

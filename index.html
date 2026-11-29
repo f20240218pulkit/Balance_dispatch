@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ee5437">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050606">
   <meta name="description" content="Load the tray, balance both sides and send the order in this three-round browser game.">
   <title>Balance Dispatch</title>
   <link rel="icon" href="data:,">
@@ -11,11 +11,15 @@
 </head>
 <body>
   <header class="masthead">
-    <div class="wordmark" aria-label="Balance Dispatch"><span>Balance</span><span>Dispatch</span></div>
-    <button type="button" class="guide-link" data-action="open-guide" hidden>How to play</button>
-    <div class="progress" id="progress" hidden>
-      <span id="progress-label"></span>
-      <span class="progress-marks" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div class="masthead-inner">
+      <div class="wordmark"><i class="brand-mark" aria-hidden="true"></i><span>Balance <b>Dispatch</b></span></div>
+      <div class="header-actions">
+        <div class="progress" id="progress" hidden>
+          <span id="progress-label"></span>
+          <span class="progress-marks" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <button type="button" class="guide-link" data-action="open-guide" hidden>How to play</button>
+      </div>
     </div>
   </header>
   <main class="game">
@@ -25,12 +29,20 @@
       <header class="guide-intro">
         <h1 id="guide-title" tabindex="-1">How to play</h1>
         <p>Load every product onto the tray. Balance both sides, then dispatch the order.</p>
+        <div class="guide-demo" aria-hidden="true">
+          <div class="demo-stage">
+            <div class="demo-side"><span class="demo-weight">2</span><span>2× slot</span></div>
+            <div class="demo-side"><span class="demo-weight is-heavy">4</span><span>1× slot</span></div>
+          </div>
+          <div class="demo-beam"></div>
+          <div class="demo-pivot"></div>
+        </div>
         <button type="button" class="primary" data-action="start-practice"><span id="start-practice-label">Start interactive tutorial</span> <span aria-hidden="true">→</span></button>
         <button type="button" class="text-button" data-action="resume" hidden>Resume game</button>
       </header>
       <div class="guide-rules">
         <section><h2>Place a product</h2><p>The rack shows every product and its weight. Tap a product, then tap a highlighted tray slot. You can also drag it straight to the tray. With a keyboard, use Tab to move between controls and Enter or Space to activate them.</p></section>
-        <section><h2>Read the tray</h2><p>The side with more pull dips. Use the balance message and the L and R totals to see which side needs more pull. The tray levels when both totals match.</p></section>
+        <section><h2>Read the tray</h2><p>The side with more pull dips. Use the balance message and the left and right totals to see which side needs more pull. The tray levels when both totals match.</p></section>
         <section><h2>Use near and far slots</h2><p>Pull equals weight multiplied by the slot’s distance from the middle. For example, a weight-2 product in a 2× slot pulls with 4 units, the same as a weight-4 product in a 1× slot. Later orders introduce slots at different distances.</p></section>
         <section><h2>Adjust, then dispatch</h2><p>Tap a loaded product to select it and move it to another slot. Two loaded products swap if you move one onto the other. A rack product placed on an occupied slot sends the old product back to the rack. You can also use Return to rack, Undo or Reset.</p><p>Dispatch lights up when every product is on the tray and the sides balance. Use Hint for a clue and Show solution if you’re stuck. There’s no timer.</p></section>
       </div>
@@ -48,7 +60,10 @@
         <p id="instruction"></p>
       </header>
       <section class="lesson" id="lesson" aria-labelledby="lesson-title" hidden>
-        <p id="lesson-counter"></p>
+        <div class="lesson-progress">
+          <p id="lesson-counter"></p>
+          <progress id="lesson-progress" aria-labelledby="lesson-counter" max="8" value="1"></progress>
+        </div>
         <h2 id="lesson-title" tabindex="-1"></h2>
         <p id="lesson-explanation"></p>
         <p id="lesson-instruction"></p>
@@ -64,10 +79,10 @@
           <div class="pivot" aria-hidden="true"><span></span></div>
           <div class="tray" id="tray"></div>
         </div>
-        <div class="balance-gauge" aria-hidden="true">
-          <span id="left-total"></span>
-          <div class="gauge-track"><i></i></div>
-          <span id="right-total"></span>
+        <div class="balance-gauge">
+          <span class="pull"><span>Left</span><strong id="left-total">0</strong></span>
+          <div class="gauge-track" aria-hidden="true"><i></i></div>
+          <span class="pull"><span>Right</span><strong id="right-total">0</strong></span>
         </div>
       </div>
       <section class="rack-panel" aria-labelledby="rack-label">
@@ -75,14 +90,14 @@
         <div class="rack" id="rack"></div>
       </section>
       <div class="actions">
-        <button type="button" class="primary" data-action="dispatch" aria-describedby="balance-status load-count" disabled>Dispatch order <span aria-hidden="true">→</span></button>
-        <button type="button" class="primary" data-action="advance" hidden></button>
         <div class="tools" id="tools">
           <button type="button" data-action="undo">Undo</button>
           <button type="button" data-action="reset">Reset</button>
           <button type="button" data-action="return">Return to rack</button>
           <button type="button" data-action="hint" aria-controls="hint-panel" aria-expanded="false">Hint</button>
         </div>
+        <button type="button" class="primary" data-action="dispatch" aria-describedby="balance-status load-count" disabled>Dispatch order <span aria-hidden="true">→</span></button>
+        <button type="button" class="primary" data-action="advance" hidden><span id="advance-label"></span><span aria-hidden="true">→</span></button>
       </div>
       <div class="practice-actions" id="practice-actions" hidden>
         <button type="button" class="text-button" data-action="restart-practice">Restart practice</button>

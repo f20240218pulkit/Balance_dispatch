@@ -60,6 +60,7 @@ async function enterGame(page, input = 'click', checkGuide = false) {
   assert.equal(await page.locator('#play').isHidden(), true);
   await activate(page, action(page, 'start-practice'), input);
   assert.equal(await page.locator('#lesson-counter').textContent(), 'Step 1 of 8');
+  assert.equal(await page.locator('#lesson-progress').evaluate(bar => bar.value), 1);
   if (checkGuide) {
     await activate(page, product(page, 'coffee'), input);
     assert.match(await page.locator('#lesson-feedback').textContent(), /Try the highlighted step/);
@@ -111,9 +112,10 @@ async function journey(browser, { title, input, options, nested = false, offline
         await activate(page, product(page, item), input);
         await activate(page, slot(page, destination), input);
       }
-      const dimensions = await page.locator('.slot').evaluateAll(elements =>
-        elements.map(el => [el.offsetWidth, el.offsetHeight]));
-      assert.ok(dimensions.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(dimensions));
+      const undersized = await page.locator('button:visible').evaluateAll(elements =>
+        elements.filter(el => el.offsetWidth < 44 || el.offsetHeight < 44)
+          .map(el => [el.getAttribute('aria-label') || el.textContent.trim(), el.offsetWidth, el.offsetHeight]));
+      assert.deepEqual(undersized, []);
       assert.equal(await page.evaluate(() =>
         document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
       await activate(page, action(page, 'dispatch'), input);
@@ -294,9 +296,9 @@ const matrix = {
       await journey(browser, { title: 'desktop mouse', input: 'click', options: { viewport: { width: 1024, height: 768 } } });
       await journey(browser, { title: '320px keyboard, reduced motion and nested root', input: 'keyboard', nested: true,
         options: { viewport: { width: 320, height: 700 }, reducedMotion: 'reduce' } });
-      for (const width of [375, 430, 700]) {
+      for (const width of [320, 375, 430, 700]) {
         await journey(browser, { title: `Android profile touch ${width}px`, input: 'touch',
-          options: { ...devices['Pixel 7'], viewport: { width, height: width === 700 ? 370 : 800 } } });
+          options: { ...devices['Pixel 7'], viewport: { width, height: width === 700 ? 370 : width === 320 ? 568 : 800 } } });
       }
       await recovery(browser);
       await dragScenario(browser);
