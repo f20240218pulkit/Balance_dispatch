@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ee5437">
+  <meta name="description" content="Load the tray, balance both sides and send the order in this three-round browser game.">
+  <title>Balance Dispatch</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark" aria-label="Balance Dispatch"><span>Balance</span><span>Dispatch</span></div>
+    <div class="progress" id="progress" hidden>
+      <span id="progress-label"></span>
+      <span class="progress-marks" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+  </header>
+  <main class="game">
+    <p id="startup" role="status">Loading the dispatch station…</p>
+    <noscript><p>Enable JavaScript to play Balance Dispatch.</p></noscript>
+    <section id="play" aria-labelledby="order-title" hidden>
+      <header class="order-header">
+        <h1 id="order-title" tabindex="-1"></h1>
+        <p id="instruction"></p>
+      </header>
+      <div class="station">
+        <div class="station-head">
+          <span id="balance-status"></span>
+          <span id="load-count"></span>
+        </div>
+        <div class="scale" aria-label="Balance tray">
+          <div class="scale-backdrop" aria-hidden="true"></div>
+          <div class="pivot" aria-hidden="true"><span></span></div>
+          <div class="tray" id="tray"></div>
+        </div>
+        <div class="balance-gauge" aria-hidden="true">
+          <span id="left-total"></span>
+          <div class="gauge-track"><i></i></div>
+          <span id="right-total"></span>
+        </div>
+      </div>
+      <section class="rack-panel" aria-labelledby="rack-label">
+        <h2 id="rack-label">Product rack</h2>
+        <div class="rack" id="rack"></div>
+      </section>
+      <div class="actions">
+        <button type="button" class="primary" data-action="dispatch" aria-describedby="balance-status load-count" disabled>Dispatch order <span aria-hidden="true">→</span></button>
+        <button type="button" class="primary" data-action="advance" hidden></button>
+        <div class="tools" id="tools">
+          <button type="button" data-action="undo">Undo</button>
+          <button type="button" data-action="reset">Reset</button>
+          <button type="button" data-action="return">Return to rack</button>
+          <button type="button" data-action="hint" aria-controls="hint-panel" aria-expanded="false">Hint</button>
+        </div>
+      </div>
+      <section class="hint-panel" id="hint-panel" aria-label="Order hint" hidden>
+        <p id="principle-hint"></p>
+        <ul id="solution-hint" hidden></ul>
+        <div class="hint-actions">
+          <button type="button" data-action="solution">Show solution</button>
+          <button type="button" data-action="close-hint">Close hint</button>
+        </div>
+      </section>
+    </section>
+    <section class="results" id="results" aria-labelledby="results-title" hidden>
+      <div class="result-check" aria-hidden="true">✓</div>
+      <h1 id="results-title" tabindex="-1">All orders dispatched</h1>
+      <p id="result-total"></p>
+      <ol id="result-list"></ol>
+      <button type="button" class="primary" data-action="replay">Play again <span aria-hidden="true">↻</span></button>
+    </section>
+    <div id="announcements" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </main>
+  <script type="module">
+    import('./src/app.js').then(({ boot }) => boot()).catch(error => {
+      document.querySelector('#play').hidden = true;
+      document.querySelector('#results').hidden = true;
+      const status = document.querySelector('#startup');
+      status.hidden = false;
+      status.textContent = 'The game could not load. Reload this page to try again.';
+      console.error('Balance Dispatch startup failed', error);
+    });
+  </script>
+</body>
+</html>

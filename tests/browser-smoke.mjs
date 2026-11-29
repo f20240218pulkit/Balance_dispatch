@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { once } from 'node:events';
+
+const require = createRequire(import.meta.url);
+const { chromium, webkit, firefox, devices } = require('playwright');
+const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
+const server = createServer(async (request, response) => {
+  const path = new URL(request.url, 'http://localhost').pathname.replace(/^\/demo\//, '/');
+  const file = path === '/' ? 'index.html' : path.slice(1);
+  if (!/^(index\.html|styles\.css|src\/[a-z]+\.js)$/.test(file)) {
+    response.writeHead(404).end();
+    return;
+  }
+  try {
+    const body = await readFile(new URL(`../${file}`, import.meta.url));
+    response.writeHead(200, { 'Content-Type': types[file.split('.').at(-1)] }).end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const url = `http://127.0.0.1:${server.address().port}/`;
+const levels = [
+  [['oats', 'l1'], ['jam', 'l2'], ['juice', 'r1']],
+  [['tea', 'lf'], ['jam', 'ln'], ['coffee', 'rn']],
+  [['tea', 'lf'], ['jam', 'lm'], ['oats', 'rm'], ['coffee', 'ln'], ['juice', 'rn']],
+];
+const product = (page, id) => page.locator(`[data-product="${id}"]`);
+const slot = (page, id) => page.locator(`[data-slot="${id}"]`);
+const action = (page, id) => page.locator(`[data-action="${id}"]`);
+
+function monitor(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  return errors;
+}
+
+async function activate(page, locator, input) {
+  if (input === 'keyboard') {
+    await locator.focus();
+    await page.keyboard.press('Enter');
+  } else if (input === 'touch') await locator.tap();
+  else await locator.click();
+}
+
+async function journey(browser, { title, input, options, nested = false }) {
+  const page = await browser.newPage(options);
+  const errors = monitor(page);
+  try {
+    await page.goto(nested ? `${url}demo/` : url);
+    for (const [i, moves] of levels.entries()) {
+      await page.getByText(`Order ${i + 1} of 3`, { exact: true }).waitFor();
+      assert.equal(await action(page, 'dispatch').isDisabled(), true);
+      for (const [item, destination] of moves) {
+        await activate(page, product(page, item), input);
+        await activate(page, slot(page, destination), input);
+      }
+      const dimensions = await page.locator('.slot').evaluateAll(elements =>
+        elements.map(el => [el.offsetWidth, el.offsetHeight]));
+      assert.ok(dimensions.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(dimensions));
+      assert.equal(await page.evaluate(() =>
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+      await activate(page, action(page, 'dispatch'), input);
+      assert.equal(await action(page, 'dispatch').isHidden(), true);
+      assert.equal(await action(page, 'advance').evaluate(el => document.activeElement === el), true);
+      await activate(page, action(page, 'advance'), input);
+    }
+    await page.getByRole('heading', { name: 'All orders dispatched' }).waitFor();
+    assert.match(await page.locator('#result-total').textContent(), /11 placement actions/);
+    await activate(page, action(page, 'replay'), input);
+    await page.getByRole('heading', { name: 'Split the load' }).waitFor();
+    assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${title}`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function recovery(browser) {
+  const page = await browser.newPage({ viewport: { width: 430, height: 800 } });
+  const errors = monitor(page);
+  try {
+    await page.goto(url);
+    await product(page, 'oats').click();
+    await slot(page, 'l1').click();
+    await product(page, 'jam').click();
+    await slot(page, 'r1').click();
+    await slot(page, 'l1').click();
+    await slot(page, 'r1').click();
+    assert.equal(await slot(page, 'r1').getAttribute('data-occupant'), 'oats');
+    await action(page, 'undo').click();
+    assert.equal(await slot(page, 'r1').getAttribute('data-occupant'), 'jam');
+    await product(page, 'juice').click();
+    await slot(page, 'l1').click();
+    assert.equal(await product(page, 'oats').isEnabled(), true);
+    await action(page, 'undo').click();
+    await slot(page, 'r1').click();
+    await action(page, 'return').click();
+    assert.equal(await slot(page, 'r1').getAttribute('data-occupant'), '');
+    await action(page, 'hint').click();
+    assert.equal(await page.locator('#principle-hint').isVisible(), true);
+    await action(page, 'solution').click();
+    assert.equal(await page.locator('#solution-hint li').count(), 3);
+    await page.keyboard.press('Escape');
+    assert.equal(await action(page, 'hint').evaluate(el => document.activeElement === el), true);
+    await action(page, 'reset').click();
+    await action(page, 'hint').click();
+    assert.equal(await page.locator('#solution-hint').isVisible(), true);
+    assert.equal(await page.locator('#load-count').textContent(), '0/3 loaded');
+    assert.deepEqual(errors, []);
+    console.log('PASS swaps, replacement, return, undo, reset, hint levels and focus');
+  } finally {
+    await page.close();
+  }
+}
+
+async function dragScenario(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const errors = monitor(page);
+  async function startDrag(id) {
+    const source = await product(page, id).boundingBox();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(source.x + source.width / 2 + 12, source.y + source.height / 2);
+  }
+  async function endDrag(destination) {
+    const target = await slot(page, destination).boundingBox();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+    await page.mouse.up();
+  }
+  try {
+    await page.goto(url);
+    await startDrag('oats');
+    await endDrag('l1');
+    assert.equal(await slot(page, 'l1').getAttribute('data-occupant'), 'oats');
+    await product(page, 'jam').click();
+    await slot(page, 'l2').click();
+    assert.equal(await slot(page, 'l2').getAttribute('data-occupant'), 'jam');
+    await startDrag('juice');
+    await page.keyboard.press('Escape');
+    await endDrag('r2');
+    assert.equal(await slot(page, 'r2').getAttribute('data-occupant'), '');
+    await startDrag('juice');
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+    assert.equal(await page.locator('#load-count').textContent(), '2/3 loaded');
+    await startDrag('juice');
+    await endDrag('r1');
+    assert.equal(await action(page, 'dispatch').isEnabled(), true);
+    await page.evaluate(() => {
+      const dispatch = document.querySelector('[data-action=dispatch]');
+      dispatch.click();
+      dispatch.click();
+    });
+    await action(page, 'advance').click();
+    assert.equal(await page.locator('#progress-label').textContent(), 'Order 2 of 3');
+    assert.deepEqual(errors, []);
+    console.log('PASS drag, invalid drop, cancel, follow-up tap and duplicate dispatch');
+  } finally {
+    await page.close();
+  }
+}
+
+async function failedStartup(browser) {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/src/orders.js', route => route.abort());
+    await page.goto(url);
+    await page.getByText('The game could not load. Reload this page to try again.').waitFor();
+    assert.equal(await page.locator('#play').isHidden(), true);
+    await page.unroute('**/src/orders.js');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Split the load' }).waitFor();
+    console.log('PASS interrupted module load and refresh recovery');
+  } finally {
+    await page.close();
+  }
+}
+
+const matrix = {
+  chromium: async () => {
+    const browser = await chromium.launch(process.env.BALANCE_CHROMIUM
+      ? { executablePath: process.env.BALANCE_CHROMIUM, args: ['--no-sandbox'] } : {});
+    try {
+      console.log(`Chromium ${browser.version()}`);
+      await journey(browser, { title: 'desktop mouse', input: 'click', options: { viewport: { width: 1024, height: 768 } } });
+      await journey(browser, { title: '320px keyboard, reduced motion and nested root', input: 'keyboard', nested: true,
+        options: { viewport: { width: 320, height: 700 }, reducedMotion: 'reduce' } });
+      for (const width of [375, 430, 700]) {
+        await journey(browser, { title: `Android profile touch ${width}px`, input: 'touch',
+          options: { ...devices['Pixel 7'], viewport: { width, height: width === 700 ? 370 : 800 } } });
+      }
+      await recovery(browser);
+      await dragScenario(browser);
+      await failedStartup(browser);
+    } finally {
+      await browser.close();
+    }
+  },
+  webkit: async () => {
+    const browser = await webkit.launch();
+    try {
+      console.log(`WebKit ${browser.version()}`);
+      await journey(browser, { title: 'iPhone viewport and touch profile on WebKit', input: 'touch',
+        options: { ...devices['iPhone 13'] } });
+      await journey(browser, { title: 'iPhone landscape viewport on WebKit', input: 'touch',
+        options: { ...devices['iPhone 13 landscape'] } });
+      await dragScenario(browser);
+    } finally {
+      await browser.close();
+    }
+  },
+  firefox: async () => {
+    const browser = await firefox.launch();
+    try {
+      console.log(`Firefox ${browser.version()}`);
+      await journey(browser, { title: 'Firefox desktop mouse', input: 'click',
+        options: { viewport: { width: 1024, height: 768 } } });
+    } finally {
+      await browser.close();
+    }
+  },
+};
+
+try {
+  const requested = process.argv.slice(2);
+  for (const key of requested.length ? requested : Object.keys(matrix)) await matrix[key]();
+} finally {
+  server.close();
+}
